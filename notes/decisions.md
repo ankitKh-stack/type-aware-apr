@@ -190,3 +190,7 @@
 - Analysis: compare C3 vs C1 separately on the 2 bugs where the static clue is present (6 runs per condition). Report "static clue empty on 8 of 10 bugs" as a finding and a limitation.
 - C3 can still differ from C1 after the first call, because the static clue is recomputed on each patched file.
 - State: `pravesh/stage-4` merged into `main` (a26899a). Ankit's smoke tests of all 10 bugs: 50 runs, 47 plausible, 0.0376 USD, no infra failures. The stale `usd_per_cad` note was removed from the config.
+
+## 2026-11-28 Stage 7: analysis rules
+- Wilcoxon on calls to first plausible uses the mean of 3 trials per bug, with an unsolved trial counted as 11 calls (budget 10 + 1). Results were identical with 10 and 20. Script: `/mnt/project-files/stage-7/analyze.py`.
+- Automatic overfitting screen dropped (changes A2 §16 step 7). It will be listed as a limitation, because both reviewers hand-checked every plausible patch (55 distinct, kappa 1.00, 1 not correct).
