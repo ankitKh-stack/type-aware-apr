@@ -44,7 +44,7 @@ def mcnemar(x, y):
     if n == 0: return b, c, 1.0
     return b, c, min(1.0, 2 * sum(comb(n, k) for k in range(0, min(b, c) + 1)) / 2 ** n)
 def wilcoxon(x, y):
-    d = [i - j for i, j in zip(x, y) if abs(i - j) > 1e-12]; n = len(d)
+    d = [round(i - j, 9) for i, j in zip(x, y) if abs(i - j) > 1e-12]; n = len(d)  # round so equal differences tie
     if n == 0: return 0, 1.0
     s = sorted(abs(v) for v in d); rk = {}
     for v in set(s):
