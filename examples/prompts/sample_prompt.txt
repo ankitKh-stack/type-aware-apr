@@ -1,0 +1,35 @@
+===== SYSTEM =====
+You are an Automated Program Repair tool.
+
+===== USER =====
+The following Python function contains a bug that makes a test fail with a TypeError.
+
+```python
+def check_header_validity(header):
+    """Verifies that header value doesn't contain leading whitespace or
+    return characters. This prevents unintended header injection.
+
+    :param header: tuple, in the format (name, value).
+    """
+    name, value = header
+
+    if isinstance(value, bytes):
+        pat = _CLEAN_HEADER_REGEX_BYTE
+    else:
+        pat = _CLEAN_HEADER_REGEX_STR
+    if not pat.match(value):
+        raise InvalidHeader("Invalid return character or leading space in header: %s" % name)
+```
+
+The code fails on this test: tests/test_requests.py::test_header_value_not_str[headers0]
+on this test line: r = requests.get(httpbin('get'), headers=headers)
+with the following error: TypeError: expected string or bytes-like object
+
+Runtime types when the TypeError was raised:
+in check_header_validity (requests/utils.py), line 13: header: tuple = ('foo', 3), name: str = 'foo', value: int = 3, pat: SRE_Pattern = re.compile('^\\S[^\\r\\n]*$|^$')
+
+mypy warnings for this function:
+line 12: Incompatible types in assignment (expression has type "Pattern[str]", variable has type "Pattern[bytes]")
+
+Please provide the complete corrected function in a single python code block. Do not change the function name or its parameters.
+

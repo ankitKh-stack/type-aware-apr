@@ -1,0 +1,12 @@
+{
+  "category": "PASS",
+  "reason": null,
+  "new_failure": null,
+  "pass_reruns": [
+    "PASS",
+    "PASS",
+    "PASS"
+  ],
+  "test_seconds": 24.48499999998603,
+  "counts_as_try": true
+}

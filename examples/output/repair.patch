@@ -1,0 +1,17 @@
+--- a/requests/utils.py
++++ b/requests/utils.py
+@@ -748,8 +748,13 @@
+ 
+     if isinstance(value, bytes):
+         pat = _CLEAN_HEADER_REGEX_BYTE
++    elif isinstance(value, str):
++        pat = _CLEAN_HEADER_REGEX_STR
+     else:
+-        pat = _CLEAN_HEADER_REGEX_STR
++        raise InvalidHeader(
++            "Header value must be a string or bytes, got %s: %s"
++            % (type(value).__name__, name)
++        )
+     if not pat.match(value):
+         raise InvalidHeader("Invalid return character or leading space in header: %s" % name)
+ 

@@ -34,4 +34,7 @@ if not exist ".env" (
     copy ".env.example" ".env" >nul
     echo Created .env - open it and paste your DeepSeek API key after DEEPSEEK_API_KEY=
 )
-echo Setup finished.
+for %%D in (results results\analysis results\experiments examples\input examples\prompts examples\llm_responses examples\intermediate examples\logs examples\output) do (
+    if not exist "%%D" mkdir "%%D"
+)
+echo Setup finished. Next: put your DeepSeek API key in .env, then run run_all.bat.

@@ -1,0 +1,4 @@
+# Rebuilt from sample_run.jsonl (the run folder was not available).
+2026-11-26T21:36:11.931403+00:00  trial 1 call 1  llm_call ok, 212 output tokens, 0.000178 USD -> SAME_FAILURE
+2026-11-26T21:37:04.422666+00:00  trial 1 call 2  llm_call ok, 378 output tokens, 0.000260 USD -> PASS reruns=['PASS', 'PASS', 'PASS']
+run 20261126T213520Z: plausible after 2 call(s), cost 0.000438 USD

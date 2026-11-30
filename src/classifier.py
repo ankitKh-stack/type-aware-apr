@@ -48,7 +48,7 @@ if __name__ == "__main__":
     checks = [
         ("developer fix", bug["fixed_file"], PASS),
         ("buggy code", bug["buggy_file"], SAME_FAILURE),
-        ("C1 answer", "notes/requests-3179/models_C1.py", PASS),
+        ("C1 answer", "tests/fixtures/requests-3179/models_C1.py", PASS),
     ]
     for label, models_file, expected in checks:
         result = run_tests(bug, REPO_ROOT / models_file)

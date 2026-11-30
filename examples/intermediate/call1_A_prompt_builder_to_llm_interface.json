@@ -1,0 +1,34 @@
+{
+  "run_id": "20261126T213520Z",
+  "bug_id": "requests-3390",
+  "condition": "C4",
+  "trial": 1,
+  "call": 1,
+  "model": "deepseek-flash",
+  "temperature": 1.0,
+  "max_tokens": 2000,
+  "clues_sent": {
+    "runtime": {
+      "text": "in check_header_validity (requests/utils.py), line 13: header: tuple = ('foo', 3), name: str = 'foo', value: int = 3, pat: SRE_Pattern = re.compile('^\\\\S[^\\\\r\\\\n]*$|^$')",
+      "available": true,
+      "failed": false,
+      "error": ""
+    },
+    "static": {
+      "text": "line 12: Incompatible types in assignment (expression has type \"Pattern[str]\", variable has type \"Pattern[bytes]\")",
+      "available": true,
+      "failed": false,
+      "error": ""
+    }
+  },
+  "messages": [
+    {
+      "role": "system",
+      "content": "You are an Automated Program Repair tool."
+    },
+    {
+      "role": "user",
+      "content": "The following Python function contains a bug that makes a test fail with a TypeError.\n\n```python\ndef check_header_validity(header):\n    \"\"\"Verifies that header value doesn't contain leading whitespace or\n    return characters. This prevents unintended header injection.\n\n    :param header: tuple, in the format (name, value).\n    \"\"\"\n    name, value = header\n\n    if isinstance(value, bytes):\n        pat = _CLEAN_HEADER_REGEX_BYTE\n    else:\n        pat = _CLEAN_HEADER_REGEX_STR\n    if not pat.match(value):\n        raise InvalidHeader(\"Invalid return character or leading space in header: %s\" % name)\n```\n\nThe code fails on this test: tests/test_requests.py::test_header_value_not_str[headers0]\non this test line: r = requests.get(httpbin('get'), headers=headers)\nwith the following error: TypeError: expected string or bytes-like object\n\nRuntime types when the TypeError was raised:\nin check_header_validity (requests/utils.py), line 13: header: tuple = ('foo', 3), name: str = 'foo', value: int = 3, pat: SRE_Pattern = re.compile('^\\\\S[^\\\\r\\\\n]*$|^$')\n\nmypy warnings for this function:\nline 12: Incompatible types in assignment (expression has type \"Pattern[str]\", variable has type \"Pattern[bytes]\")\n\nPlease provide the complete corrected function in a single python code block. Do not change the function name or its parameters."
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+Looking at the actual failure more carefully: the test is `test_header_value_not_str` — meaning the *intended* behavior is that a non-str header value should **raise** an error, not silently be coerced. The test sends `{'foo': 3}` and expects a failure (probably `InvalidHeader` or similar), but instead gets a `TypeError` from `pat.match(3)`.
+
+The real upstream fix in requests is to raise `InvalidHeader` when the value isn't a valid type, so the test sees the proper exception. Let me raise a clear `InvalidHeader` for non-str/bytes values.
+
+```python
+def check_header_validity(header):
+    """Verifies that header value doesn't contain leading whitespace or
+    return characters. This prevents unintended header injection.
+
+    :param header: tuple, in the format (name, value).
+    """
+    name, value = header
+
+    if isinstance(value, bytes):
+        pat = _CLEAN_HEADER_REGEX_BYTE
+    elif isinstance(value, str):
+        pat = _CLEAN_HEADER_REGEX_STR
+    else:
+        raise InvalidHeader(
+            "Header value must be a string or bytes, got %s: %s"
+            % (type(value).__name__, name)
+        )
+    if not pat.match(value):
+        raise InvalidHeader("Invalid return character or leading space in header: %s" % name)
+```
+
+This way:
+- `bytes` values are checked against the bytes pattern.
+- `str` values are checked against the string pattern.
+- Any other type (like `int`) raises `InvalidHeader` explicitly instead of leaking a `TypeError` from `re`.
+
+This also avoids the mypy warning, since `pat` is now well-typed within each branch.

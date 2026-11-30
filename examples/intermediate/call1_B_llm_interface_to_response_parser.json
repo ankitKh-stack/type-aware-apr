@@ -1,0 +1,11 @@
+{
+  "timestamp": "2026-11-26T21:36:11.931403+00:00",
+  "model": "deepseek-flash",
+  "input_cache_hit_tokens": 0,
+  "input_cache_miss_tokens": 341,
+  "output_tokens": 212,
+  "latency_s": 1.381,
+  "cost_usd": 0.00017835,
+  "api_retries": 0,
+  "response": "Looking at the error, the problem is that `value` can be a non-string, non-bytes type (like an `int`), and `pat.match()` requires a string or bytes-like object. The fix is to convert `value` to a string when it's not already bytes or str, so the regex can be applied.\n\n```python\ndef check_header_validity(header):\n    \"\"\"Verifies that header value doesn't contain leading whitespace or\n    return characters. This prevents unintended header injection.\n\n    :param header: tuple, in the format (name, value).\n    \"\"\"\n    name, value = header\n\n    if isinstance(value, bytes):\n        pat = _CLEAN_HEADER_REGEX_BYTE\n    else:\n        pat = _CLEAN_HEADER_REGEX_STR\n        if not isinstance(value, str):\n            value = str(value)\n    if not pat.match(value):\n        raise InvalidHeader(\"Invalid return character or leading space in header: %s\" % name)\n```"
+}

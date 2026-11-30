@@ -87,7 +87,7 @@ if __name__ == "__main__":
     failure = build_failure_record(cases, bug["bug_exposing_tests"])
     prompt = build_prompt(bug, failure, function_source(source, node))
 
-    text = (REPO_ROOT / "notes" / "requests-3179" / "attempt_C1.md").read_text(encoding="utf-8")
+    text = (REPO_ROOT / "tests" / "fixtures" / "requests-3179" / "attempt_C1.md").read_text(encoding="utf-8")
     expected = text.split("## Prompt\n\n", 1)[1].split("\n\n## Response", 1)[0]
     if prompt.strip() == expected.strip():
         print("C1 prompt: identical to attempt_C1.md ok")

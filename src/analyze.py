@@ -8,7 +8,8 @@ from math import comb
 from pathlib import Path
 ap = argparse.ArgumentParser()
 ap.add_argument("--results", required=True); ap.add_argument("--experiment", required=True)
-ap.add_argument("--key"); ap.add_argument("--labels"); ap.add_argument("--unsolved", type=int, default=11)
+ap.add_argument("--key"); ap.add_argument("--labels"); ap.add_argument("--reviewers", nargs=2, metavar="LABELS_CSV")
+ap.add_argument("--unsolved", type=int, default=11)
 a = ap.parse_args()
 R = Path(a.results); exp = R / "experiments" / a.experiment
 plan = json.loads((exp / "plan.json").read_text())
@@ -17,14 +18,16 @@ prog = {}
 for l in (exp / "progress.jsonl").read_text().splitlines():
     if l.strip():
         r = json.loads(l); prog[(r["bug"], r["condition"], r["trial"])] = r
-U = {}
+U = {}; CAT = {}
 for k, r in prog.items():
     run = None; ti = to = 0; t = 0.0
     for l in (R / f"{r['run_id']}.jsonl").read_text().splitlines():
         d = json.loads(l)
         if d.get("type") == "run": run = d
-        if d.get("type") == "attempt": t += d.get("latency_s", 0) + d.get("test_seconds", 0)
-    U[k] = dict(plaus=r["outcome"] == "plausible", calls=r["calls_used"] if r["outcome"] == "plausible" else a.unsolved,
+        if d.get("type") == "attempt":
+            t += d.get("latency_s", 0) + d.get("test_seconds", 0)
+            CAT.setdefault(k[1], {}); CAT[k[1]][d["category"]] = CAT[k[1]].get(d["category"], 0) + 1
+    U[k] = dict(plaus=r["outcome"] == "plausible", used=r["calls_used"], calls=r["calls_used"] if r["outcome"] == "plausible" else a.unsolved,
                 tok=run["total_input_tokens"] + run["total_output_tokens"], cost=r["cost_usd"], time=t, run_id=r["run_id"])
 correct = None
 if a.key and a.labels:
@@ -54,6 +57,14 @@ def wilcoxon(x, y):
     for sg in itertools.product((0, 1), repeat=n):
         w = sum(rr for rr, s_ in zip(r, sg) if s_); cnt += min(w, tot - w) <= stat + 1e-9
     return stat, cnt / 2 ** n
+def effect(x, y):
+    """Matched-pairs rank-biserial r and median paired difference (x - y)."""
+    d = [round(i - j, 9) for i, j in zip(x, y)]; nz = [v for v in d if abs(v) > 1e-12]
+    if not nz: return 0.0, 0.0
+    s = sorted(abs(v) for v in nz); rk = {v: sum(i + 1 for i, w in enumerate(s) if w == v) / s.count(v) for v in set(s)}
+    wp = sum(rk[abs(v)] for v in nz if v > 0); wm = sum(rk[abs(v)] for v in nz if v < 0)
+    return (wp - wm) / (wp + wm), st.median(d)
+def sd(v): return st.stdev(v) if len(v) > 1 else 0.0
 def fixed(c, flag): return [any(U[(b, c, t)][flag] for t in (1, 2, 3)) for b in bugs]
 def mean(c, f): return [st.mean(U[(b, c, t)][f] for t in (1, 2, 3)) for b in bugs]
  
@@ -81,9 +92,38 @@ for fld, title in (("calls", f"calls to first plausible (3-trial mean, unsolved=
     for c in ("C2", "C3", "C4"):
         x, y = mean(c, fld), mean("C1", fld); res.append((c, sum(abs(i - j) > 1e-12 for i, j in zip(x, y)), *wilcoxon(x, y)))
     for r, hp in zip(res, holm([r[3] for r in res])): p(f"| {r[0]} vs C1 | {r[1]} | {r[2]:.1f} | {r[3]:.4f} | {hp:.4f} |")
+    p("\nEffect size (matched-pairs rank-biserial r, negative = less than C1) and median paired difference:\n")
+    for c in ("C2", "C3", "C4", "C0"):
+        r_, md = effect(mean(c, fld), mean("C1", fld)); p(f"- {c} vs C1: r = {r_:.2f}, median difference = {md:.2f}")
 sb = [b for b in bugs if b in ("requests-3368", "requests-3390")]
 p("\n## C3 vs C1 on the 2 bugs with a static clue (descriptive)\n\n| Bug | C1 plausible/3 | C3 plausible/3 | C1 mean calls | C3 mean calls |\n|---|---|---|---|---|")
 for b in sb: p(f"| {b} | {sum(U[(b,'C1',t)]['plaus'] for t in (1,2,3))} | {sum(U[(b,'C3',t)]['plaus'] for t in (1,2,3))} | {st.mean(U[(b,'C1',t)]['calls'] for t in (1,2,3)):.2f} | {st.mean(U[(b,'C3',t)]['calls'] for t in (1,2,3)):.2f} |")
+p("\n## Table 2b: spread per run (30 runs per condition)\n\n| Condition | Tokens mean (SD) | Tokens median | Cost USD mean (SD) | Cost median | Time s mean (SD) | Time median |\n|---|---|---|---|---|---|---|")
+for c in conds:
+    rs = [U[(b, c, t)] for b in bugs for t in (1, 2, 3)]; f = lambda k: [r[k] for r in rs]
+    p(f"| {c} | {st.mean(f('tok')):.0f} ({sd(f('tok')):.0f}) | {st.median(f('tok')):.0f} | {st.mean(f('cost')):.6f} ({sd(f('cost')):.6f}) | {st.median(f('cost')):.6f} | {st.mean(f('time')):.1f} ({sd(f('time')):.1f}) | {st.median(f('time')):.1f} |")
+order = ["PASS", "SAME_FAILURE", "NEW_FAILURE", "TIMEOUT", "INVALID_OUTPUT", "SYNTAX_ERROR", "SIGNATURE_VIOLATION", "INFRA_ERROR"]
+p("\n## Table 2c: outcome of every LLM call\n\n| Condition | Calls | " + " | ".join(order) + " |\n|---|---|" + "---|" * len(order))
+tot = {o: 0 for o in order}
+for c in conds:
+    cc = CAT.get(c, {}); [tot.__setitem__(o, tot[o] + cc.get(o, 0)) for o in order]
+    p(f"| {c} | {sum(cc.values())} | " + " | ".join(str(cc.get(o, 0)) for o in order) + " |")
+p(f"| Total | {sum(tot.values())} | " + " | ".join(str(tot[o]) for o in order) + " |")
+p("\n## Table 3: calls among plausible runs only (no imputation), and runs solved on call 1\n\n| Condition | Plausible runs | Mean (SD) | Median | Max | Solved on call 1 (of 30) |\n|---|---|---|---|---|---|")
+for c in conds:
+    v = [U[(b, c, t)]["used"] for b in bugs for t in (1, 2, 3) if U[(b, c, t)]["plaus"]]
+    p(f"| {c} | {len(v)} | {st.mean(v):.2f} ({sd(v):.2f}) | {st.median(v):g} | {max(v)} | {sum(x == 1 for x in v)} |")
+p("\n## Cumulative fix curve: runs plausible by counted call k (of 30)\n\n| Condition | " + " | ".join(f"k={k}" for k in range(1, 11)) + " |\n|---|" + "---|" * 10)
+for c in conds:
+    v = [U[(b, c, t)]["used"] for b in bugs for t in (1, 2, 3) if U[(b, c, t)]["plaus"]]
+    p(f"| {c} | " + " | ".join(str(sum(x <= k for x in v)) for k in range(1, 11)) + " |")
+if a.reviewers:
+    A, B = ({r["id"]: r["label"] for r in csv.DictReader(open(f, encoding="utf-8"))} for f in a.reviewers)
+    ids = sorted(set(A) & set(B)); agree = sum(A[i] == B[i] for i in ids); n = len(ids)
+    cats = sorted(set(A.values()) | set(B.values())); po = agree / n
+    pe = sum((sum(A[i] == c for i in ids) / n) * (sum(B[i] == c for i in ids) / n) for c in cats)
+    kappa = 1.0 if pe == 1 else (po - pe) / (1 - pe)
+    p(f"\n## Reviewer agreement\n\n{n} patches, raw agreement {agree}/{n} = {100*po:.1f}%, Cohen's kappa = {kappa:.2f}. Labels per reviewer: " + "; ".join(f"{c}: {sum(A[i]==c for i in ids)} / {sum(B[i]==c for i in ids)}" for c in cats))
 p("\nLimitations: static clue empty on 8/10 bugs (C3 first prompt = C1, C4 = C2 there); most bugs solved on call 1 (ceiling), so few discordant pairs; n=10 bugs.")
 print("\n".join(o))
  

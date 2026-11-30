@@ -1,0 +1,14 @@
+{
+  "runtime": {
+    "text": "in check_header_validity (requests/utils.py), line 13: header: tuple = ('foo', 3), name: str = 'foo', value: int = 3, pat: SRE_Pattern = re.compile('^\\\\S[^\\\\r\\\\n]*$|^$')",
+    "available": true,
+    "failed": false,
+    "error": ""
+  },
+  "static": {
+    "text": "line 12: Incompatible types in assignment (expression has type \"Pattern[str]\", variable has type \"Pattern[bytes]\")",
+    "available": true,
+    "failed": false,
+    "error": ""
+  }
+}

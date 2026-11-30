@@ -26,7 +26,7 @@ if __name__ == "__main__":
     bug = load_bug("requests-3179")
     source = (REPO_ROOT / bug["buggy_file"]).read_text(encoding="utf-8")
     original = find_function(parse_source(source), bug["target_class"], bug["target_function"])
-    text = (REPO_ROOT / "notes" / "requests-3179" / "attempt_C1.md").read_text(encoding="utf-8")
+    text = (REPO_ROOT / "tests" / "fixtures" / "requests-3179" / "attempt_C1.md").read_text(encoding="utf-8")
     parsed = parse_response(text.split("## Response", 1)[1], original)
     patched = apply_patch(source, bug["target_class"], bug["target_function"], parsed["function_source"])
     out = REPO_ROOT / "work" / "c1_patched.py"

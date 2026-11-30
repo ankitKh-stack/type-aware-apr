@@ -1,0 +1,8 @@
+{
+  "category": "SAME_FAILURE",
+  "reason": null,
+  "new_failure": null,
+  "pass_reruns": [],
+  "test_seconds": 25.04700000002049,
+  "counts_as_try": true
+}

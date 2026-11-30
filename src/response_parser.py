@@ -71,7 +71,7 @@ if __name__ == "__main__":
     print("--- real C1 answer ---")
     from src.ast_tools import parse_source, find_function
     from src.test_runner import REPO_ROOT
-    text = (REPO_ROOT / "notes" / "requests-3179" / "attempt_C1.md").read_text(encoding="utf-8")
+    text = (REPO_ROOT / "tests" / "fixtures" / "requests-3179" / "attempt_C1.md").read_text(encoding="utf-8")
     response = text.split("## Response", 1)[1]
     buggy = (REPO_ROOT / "bugs" / "requests-3179" / "models_buggy.py").read_text(encoding="utf-8")
     original = find_function(parse_source(buggy), "Response", "json")
